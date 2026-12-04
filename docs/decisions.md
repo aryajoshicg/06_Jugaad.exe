@@ -1,0 +1,57 @@
+# RunwayIQ Decisions
+
+## Stage 0 scope
+
+- Build only Stage 0 in `/home/pal/Workspace/hack/runwayiq`.
+- Keep the implementation static: HTML + CSS only.
+- No frameworks, dependencies, build tools, external assets, or copied repos.
+
+## UI decisions
+
+- **Flow Board first**: `index.html` is the main page with three empty shells (Landing, Runway 09/27, Departure) and an Analysis Panel shell.
+- **No fake data**: shells contain only labels and empty-state text, with no hard-coded operational statuses.
+- **Demo sign-in**: `login.html` is clearly labeled `Demo mode · not secure` and offers a plain `Back to Flow Board` link. It has no credential form, so no credentials are collected or sent.
+- **Palette**: exact hex values from the prompt are used directly in CSS.
+
+## Course-alignment decisions
+
+- Used semantic HTML, linking, external CSS, selectors, box model, margin/padding, display, flex, rounded card corners, navbar patterns, and media queries as demonstrated in permitted course lessons.
+- Stage 0 remains static: its required behavior is handled by HTML/CSS and a plain page link.
+
+## Stage 1 scope and implementation
+
+- Add a deterministic scheduling model in plain JavaScript, limited to constructs taught in JavaScript lessons 00–07. Load scripts in command-line order with Node stdin; do not add modules, TypeScript, external APIs, dependencies, or build tooling.
+- Keep baseline and generated traffic synthetic and repeatable. Scenario values such as fuel and request times are demonstration inputs, not operational measurements.
+- Preserve an existing runway slot exactly as given. Round new slot starts up to a whole minute, enforce configured wake gaps and durations, and use a priority tier before strategy-specific ordering.
+- Model fuel reserves as 45 minutes for Light and 30 minutes for other wake classes. When a landing can no longer be scheduled at/above reserve, divert only if the alternate remains reachable with reserve; otherwise surface MAYDAY FUEL and schedule it as an emergency case when a slot is available.
+- Treat Stage 1 as a teaching and comparison model, not software for real runway operations.
+
+## Stage 2 board decisions
+
+- Keep the existing Sign In navigation and Stage 0 demo page. Replace the empty board shell with three semantic areas in desktop order: landing queue, runway sequence, takeoff queue.
+- Show the Stage 1 baseline as a deterministic simulation snapshot. Label it clearly as simulation data; do not imply a live feed.
+- Advance the simulated clock only through a manual button that adds one sim second. Do not add an automatic timer.
+- Use a responsive card layout, readable text labels with status colors, visible keyboard focus, and a CSS-only runway strip. Keep the board and sign-in styling separate through board-scoped CSS.
+- Keep Stage 2 limited to the board view and manual clock step; do not add later-stage features such as persistence, live APIs, or strategy controls.
+
+## Stage 3 role demo decisions (historical baseline)
+
+- Keep the role picker on `index.html` and use ordinary page anchors to reach it from the top navigation and the informational `login.html` page. The separate page remains labeled **Demo mode · not secure** and collects no credentials.
+- Use four in-memory identities: `observer`, `pilot.6E442`, `atco`, and `admin`. Start in a Guest view with read-only Observer permissions. Logout returns to that view.
+- Keep the role picker available and show panels by permission. Pilot sees flight `6E442` and its own slot and fuel status. Admin sees the audit list and advances the clock.
+- Wrap operational data in `#board-dashboard`; Pilot sees the pilot panel in place of the general board. The dashboard, role, and audit state reset on page reload.
+- Keep audit entries in memory for the current page session and label them with simulation time only. Do not add browser storage, real timestamp APIs, passwords, or external authentication.
+- Limit Stage 3 to this role demonstration and its views; do not add later-stage persistence or live operations.
+
+## Stage 4 interactions
+
+- Admin is the only role that can advance the simulation clock, choose the manual step size, or divert a flight. ATCO and Admin can use the shared flight forms, alerts, and slot explanation panel.
+- Let ATCO and Admin add flight details and apply a selected flight action with a reason. Keep the fields labeled and validate through native form constraints and clear status messages.
+- Keep the Pilot declaration form limited to the assigned `6E442` flight and MAYDAY/MEDICAL types. Do not expose the general operations board or action form to the Pilot.
+- Provide a flight selector for the scheduler's “Why this slot?” score components and a polite live alerts list. Keep action feedback in an accessible status toast.
+- Offer 1, 5, and 20 sim-second manual steps and a one-minute shortcut. Preserve started slots as time advances.
+- Preserve started slots on replan. Take next confirms the engine's next slot for a landing projected below reserve. Track acknowledged alerts for staff and count unacknowledged alerts in the KPI and Observer list.
+- Show seconds on non-minute slot boundaries. Use `badgeText` for the card's status badge. It uses the more urgent of current and projected fuel unless a declared emergency or departure priority supplies the badge.
+- Demonstrate `BA118` with a Medium class, 30 minutes of fuel, and a 15-minute alternate time; do not divert it because it cannot reach the alternate with reserve. Routine flights remain in the schedule.
+- Keep scenario and comparison drafts outside the Stage 4 interactions review.
+- Reserve manual diversion for Admin. Keep a projected reserve breach visible until the flight lands or Admin diverts it.
