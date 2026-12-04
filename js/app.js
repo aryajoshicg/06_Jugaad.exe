@@ -286,51 +286,6 @@ RunwayIQ.setBoardSectionVisible = function setBoardSectionVisible(selector, visi
   else element.classList.add("is-hidden");
 };
 
-RunwayIQ.renderPilotSummary = function renderPilotSummary(session) {
-  var now = RunwayIQ.BOARD_SIM_TIME;
-  var flight = RunwayIQ.findFlightById(RunwayIQ.BOARD_FLIGHTS, session.flightId);
-  var slot = RunwayIQ.findFlightById(RunwayIQ.BOARD_SCHEDULE.schedule, session.flightId);
-  var phase = "Awaiting slot";
-  var countdown = "—";
-  var currentFuel = "—";
-  var projectedFuel = "—";
-  var currentStatus = "";
-  var projectedStatus = "";
-  var reserve = "";
-  var fuel;
-
-  if (flight === null) phase = "Flight unavailable";
-  else if (slot === null) phase = "No booked slot";
-  else if (now >= slot.endSec) phase = "Slot completed";
-  else if (now >= slot.startSec) phase = "Slot in progress";
-  else countdown = RunwayIQ.formatBoardDuration((slot.startSec - now) / 60);
-
-  if (flight !== null && flight.operation === "LAND") {
-    reserve = RunwayIQ.getReserveMinutes(flight.wake) + "m reserve";
-    if (slot === null || now < slot.endSec) {
-      fuel = RunwayIQ.getFuelAtSimTime(flight, slot !== null && slot.startSec < now ? slot.startSec : now);
-      currentFuel = RunwayIQ.formatBoardDuration(fuel);
-      currentStatus = RunwayIQ.getFuelStatus(flight, fuel);
-    }
-    if (slot !== null) {
-      fuel = RunwayIQ.getProjectedFuelAtStart(flight, RunwayIQ.BOARD_SCHEDULE.simTimeSec, slot.startSec);
-      projectedFuel = RunwayIQ.formatBoardDuration(fuel);
-      projectedStatus = RunwayIQ.getFuelStatus(flight, fuel);
-    }
-  }
-
-  RunwayIQ.setBoardValue("#pilot-flight", flight === null ? session.flightId : flight.id);
-  RunwayIQ.setBoardValue("#pilot-status", phase);
-  RunwayIQ.setBoardValue("#pilot-slot", slot === null ? "—" : RunwayIQ.formatBoardSlot(slot));
-  RunwayIQ.setBoardValue("#pilot-operation", flight === null ? "" : flight.operation + " · " + flight.wake);
-  RunwayIQ.setBoardValue("#pilot-countdown", countdown);
-  RunwayIQ.setBoardValue("#pilot-fuel-now", currentFuel, "pilot-value flight-code " + RunwayIQ.getBoardStatusClass(currentStatus));
-  RunwayIQ.setBoardValue("#pilot-fuel-slot", projectedFuel, "pilot-value flight-code " + RunwayIQ.getBoardStatusClass(projectedStatus));
-  RunwayIQ.setBoardValue("#pilot-fuel-status", currentStatus, "pilot-detail " + RunwayIQ.getBoardStatusClass(currentStatus));
-  RunwayIQ.setBoardValue("#pilot-fuel-slot-status", projectedStatus, "pilot-detail " + RunwayIQ.getBoardStatusClass(projectedStatus));
-  RunwayIQ.setBoardValue("#pilot-reserve", reserve);
-};
-
 RunwayIQ.renderAuditPanel = function renderAuditPanel() {
   var list = document.querySelector("#audit-list");
   var entries = RunwayIQ.getDemoAuditLog();
@@ -374,8 +329,6 @@ RunwayIQ.renderRoleInterface = function renderRoleInterface() {
   var session = RunwayIQ.getDemoSession();
   var userNode = document.querySelector("#role-user");
   var roleNode = document.querySelector("#role-name");
-  var canViewPilot;
-
   var roleAccount = document.querySelector("#role-account");
   var boardHeading = document.querySelector("#board-heading");
   var roleClass = session ? session.role.toLowerCase() : "observer";
@@ -395,20 +348,11 @@ RunwayIQ.renderRoleInterface = function renderRoleInterface() {
     if (userNode !== null) userNode.textContent = "—";
     if (roleNode !== null) roleNode.textContent = "—";
     RunwayIQ.setBoardSectionVisible("#board-dashboard", false);
-    RunwayIQ.setBoardSectionVisible("#pilot-summary", false);
   } else {
     document.body.classList.remove("is-signed-out");
     if (userNode !== null) userNode.textContent = session.displayName;
     if (roleNode !== null) roleNode.textContent = session.role;
-    canViewPilot = RunwayIQ.canRole(session.role, "viewOwnFlight", session.flightId, session.userId);
-    if (canViewPilot) {
-      RunwayIQ.setBoardSectionVisible("#board-dashboard", false);
-      RunwayIQ.setBoardSectionVisible("#pilot-summary", true);
-      RunwayIQ.renderPilotSummary(session);
-    } else {
-      RunwayIQ.setBoardSectionVisible("#board-dashboard", RunwayIQ.canRole(session.role, "viewBoard"));
-      RunwayIQ.setBoardSectionVisible("#pilot-summary", false);
-    }
+    RunwayIQ.setBoardSectionVisible("#board-dashboard", RunwayIQ.canRole(session.role, "viewBoard"));
     if (RunwayIQ.canRole(session.role, "audit")) {
       RunwayIQ.setBoardSectionVisible("#audit-panel", true);
       RunwayIQ.renderAuditPanel();
@@ -446,7 +390,7 @@ RunwayIQ.getBoardFlightIds = function getBoardFlightIds() {
   return ids;
 };
 
-/* Role picked on the sign-in screen: "Pilot", "ATCO", "Admin" or null. */
+/* Role picked on the sign-in screen: "ATCO", "Admin" or null. */
 RunwayIQ.LOGIN_ROLE = null;
 
 RunwayIQ.setLoginError = function setLoginError(message) {
@@ -460,55 +404,19 @@ RunwayIQ.setLoginError = function setLoginError(message) {
   }
 };
 
-/* Fill the flight list with every flight on the board, queued flights first. */
-RunwayIQ.renderLoginFlights = function renderLoginFlights() {
-  var select = document.querySelector("#login-flight");
-  var chosen = select.value;
-  var queued = RunwayIQ.getQueuedFlightIds();
-  var flights = RunwayIQ.OP_STATE.flights;
-  var ordered = [];
-  var option;
-  var i;
-  for (i = 0; i < flights.length; i++) {
-    if (queued.indexOf(flights[i].id) >= 0) ordered.push(flights[i]);
-  }
-  for (i = 0; i < flights.length; i++) {
-    if (queued.indexOf(flights[i].id) < 0) ordered.push(flights[i]);
-  }
-  while (select.options.length > 1) select.remove(1);
-  for (i = 0; i < ordered.length; i++) {
-    option = document.createElement("option");
-    option.value = ordered[i].id;
-    option.textContent = ordered[i].id + " · " +
-      (ordered[i].operation === "TAKEOFF" ? "Takeoff" : "Landing") +
-      (queued.indexOf(ordered[i].id) >= 0 ? "" : " · not queued");
-    select.appendChild(option);
-  }
-  select.value = chosen;
-  if (select.value !== chosen) select.selectedIndex = 0;
-};
-
 /* Put the selected role's demo username and password into the form. */
 RunwayIQ.fillLoginCredentials = function fillLoginCredentials() {
-  var flightId = document.querySelector("#login-flight").value;
-  var credentials = RunwayIQ.getDemoCredentials(RunwayIQ.LOGIN_ROLE, flightId);
+  var credentials = RunwayIQ.getDemoCredentials(RunwayIQ.LOGIN_ROLE);
   document.querySelector("#login-username").value = credentials === null ? "" : credentials.username;
   document.querySelector("#login-password").value = credentials === null ? "" : credentials.password;
 };
 
 RunwayIQ.selectLoginRole = function selectLoginRole(role) {
   var buttons = document.querySelectorAll(".login-role");
-  var flightField = document.querySelector("#login-flight-field");
   var i;
   RunwayIQ.LOGIN_ROLE = role;
   for (i = 0; i < buttons.length; i++) {
     buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-role") === role ? "true" : "false");
-  }
-  if (role === "Pilot") {
-    RunwayIQ.renderLoginFlights();
-    flightField.classList.remove("is-hidden");
-  } else {
-    flightField.classList.add("is-hidden");
   }
   RunwayIQ.setLoginError("");
   RunwayIQ.fillLoginCredentials();
@@ -523,34 +431,23 @@ RunwayIQ.bindLoginForm = function bindLoginForm() {
   var form = document.querySelector("#login-form");
   var username = document.querySelector("#login-username");
   var password = document.querySelector("#login-password");
-  var flight = document.querySelector("#login-flight");
   var buttons = document.querySelectorAll(".login-role");
   var i;
   if (form === null) return;
   for (i = 0; i < buttons.length; i++) {
     buttons[i].addEventListener("click", function (event) {
       RunwayIQ.selectLoginRole(event.currentTarget.getAttribute("data-role"));
-      if (RunwayIQ.LOGIN_ROLE === "Pilot") flight.focus();
     });
   }
-  flight.addEventListener("change", function () {
-    RunwayIQ.setLoginError("");
-    RunwayIQ.fillLoginCredentials();
-  });
   form.addEventListener("submit", function (event) {
     var result;
     event.preventDefault();
     if (RunwayIQ.LOGIN_ROLE === null) {
-      RunwayIQ.setLoginError("Choose Pilot, ATCO or Admin.");
+      RunwayIQ.setLoginError("Choose ATCO or Admin.");
       buttons[0].focus();
       return;
     }
-    if (RunwayIQ.LOGIN_ROLE === "Pilot" && flight.value === "") {
-      RunwayIQ.setLoginError("Choose the flight you are on.");
-      flight.focus();
-      return;
-    }
-    result = RunwayIQ.authenticateDemoUser(username.value, password.value, RunwayIQ.getBoardFlightIds());
+    result = RunwayIQ.authenticateDemoUser(username.value, password.value);
     if (result.ok && result.user.role !== RunwayIQ.LOGIN_ROLE) {
       result = { ok: false, message: "These details are not for a " + RunwayIQ.LOGIN_ROLE + " account." };
     }
@@ -618,7 +515,7 @@ RunwayIQ.handleDemoSimulationStep = function handleDemoSimulationStep(button, fi
 /*
  * Play/pause. While playing, the clock advances one step (the selected
  * 1, 5 or 20 sim seconds) every real second. It keeps running when the user
- * switches role, so an Admin can start it and watch as Observer or Pilot.
+ * switches role, so an Admin can start it and watch as Observer or ATCO.
  */
 RunwayIQ.PLAY_TIMER = null;
 RunwayIQ.PLAY_USER = null;
@@ -652,9 +549,6 @@ RunwayIQ.playSimulationTick = function playSimulationTick() {
   if (typeof RunwayIQ.runAutoTraffic === "function") RunwayIQ.runAutoTraffic();
   RunwayIQ.renderCurrentBoard();
   if (session !== null && RunwayIQ.canRole(session.role, "audit")) RunwayIQ.renderAuditPanel();
-  if (session !== null && RunwayIQ.canRole(session.role, "viewOwnFlight", session.flightId, session.userId)) {
-    RunwayIQ.renderPilotSummary(session);
-  }
 };
 
 RunwayIQ.startSimulation = function startSimulation(session) {

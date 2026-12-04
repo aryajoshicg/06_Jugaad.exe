@@ -14,14 +14,110 @@
   align-content: flex-start;
 }
 
-.view-nav-label {
-  display: none;
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 11px;
+.view-nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.sidebar-toggle,
+.sidebar-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--navy);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover,
+.sidebar-close:hover {
+  border-color: var(--accent);
+}
+
+.board-page:not(.is-signed-out) .board-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--navbar-height);
+  min-height: var(--navbar-height);
+  z-index: 1100;
+}
+
+.board-page:not(.is-signed-out) .board-main {
+  margin-top: var(--navbar-height);
+  min-height: calc(100vh - var(--navbar-height));
+  min-height: calc(100dvh - var(--navbar-height));
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  top: var(--navbar-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 950;
+  background: rgba(11, 18, 32, 0.72);
+}
+
+@media (max-width: 999px) {
+  .view-nav {
+    position: fixed;
+    top: var(--navbar-height);
+    left: 0;
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 240px;
+    height: calc(100vh - var(--navbar-height));
+    height: calc(100dvh - var(--navbar-height));
+    padding: 16px 12px;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    overflow-y: auto;
+  }
+
+  .view-nav.is-drawer-open {
+    display: flex;
+  }
+}
+
+@media (max-width: 700px) {
+  .board-page:not(.is-signed-out) .board-header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px var(--gutter);
+  }
+
+  .board-page:not(.is-signed-out) .board-header .brand-logo {
+    height: 42px;
+  }
+
+  .board-page:not(.is-signed-out) .board-header .demo-tag,
+  .board-page:not(.is-signed-out) .board-header .site-nav,
+  .board-page:not(.is-signed-out) .board-header #role-user {
+    display: none;
+  }
+
+  .board-page:not(.is-signed-out) .board-header .role-account {
+    width: auto;
+    margin-left: auto;
+    padding: 0 0 0 8px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    flex-wrap: nowrap;
+  }
 }
 
 .view-button {
@@ -84,23 +180,75 @@
 }
 
 @media (min-width: 1000px) {
+  .sidebar-toggle,
+  .sidebar-close,
+  .sidebar-backdrop {
+    display: none !important;
+  }
+
+  .board-page:not(.is-signed-out) .board-main {
+    margin-left: var(--sidebar-width);
+    width: calc(100% - var(--sidebar-width));
+    max-width: none;
+  }
+
   .view-shell {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-columns: 1fr;
     align-items: start;
   }
 
   .view-nav {
+    position: fixed;
+    top: var(--navbar-height);
+    left: 0;
+    z-index: 1000;
     flex-direction: column;
     flex-wrap: nowrap;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    width: var(--sidebar-width);
+    height: calc(100vh - var(--navbar-height));
+    height: calc(100dvh - var(--navbar-height));
+    padding: 18px 12px;
+    border-right: 1px solid var(--line);
     background: var(--surface);
+    overflow-y: auto;
   }
 
-  .view-nav-label {
-    display: block;
+  .view-nav-header {
+    display: none;
   }
+}
+
+/* ---------- Devlogs view ---------- */
+.devlogs-list {
+  display: grid;
+  gap: 12px;
+}
+
+.devlog-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.devlog-meta {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.devlog-description,
+.devlog-empty-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.devlog-empty-title {
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: var(--text);
 }
 
 /* ---------- shared view pieces ---------- */

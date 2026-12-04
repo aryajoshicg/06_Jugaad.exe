@@ -6,23 +6,14 @@ var RunwayIQ = RunwayIQ || {};
 
 RunwayIQ.DEMO_USERS = [
   { userId: "observer", displayName: "Observer", role: "Observer", flightId: null, password: "observer" },
-  { userId: "pilot.6E442", displayName: "Pilot 6E442", role: "Pilot", flightId: "6E442", password: "pilot" },
   { userId: "atco", displayName: "Air traffic controller", role: "ATCO", flightId: null, password: "atco" },
   { userId: "admin", displayName: "Administrator", role: "Admin", flightId: null, password: "admin" }
 ];
 
-/*
- * Every flight on the board also has a demo pilot login: pilot.<FLIGHT ID>.
- * Demo passwords live in this file, so this is not secure authentication.
- */
-RunwayIQ.PILOT_PREFIX = "pilot.";
-RunwayIQ.PILOT_PASSWORD = "pilot";
-
 RunwayIQ.ROLE_PERMISSIONS = [
-  { role: "Observer", staffLevel: 0, viewBoard: true, viewOwnFlight: false, requestOwnFlight: false, declareEmergencyForOwnFlight: false },
-  { role: "Pilot", staffLevel: 0, viewBoard: false, viewOwnFlight: true, requestOwnFlight: true, declareEmergencyForOwnFlight: true },
-  { role: "ATCO", staffLevel: 1, viewBoard: true, viewOwnFlight: false, requestOwnFlight: false, declareEmergencyForOwnFlight: false },
-  { role: "Admin", staffLevel: 3, viewBoard: true, viewOwnFlight: false, requestOwnFlight: false, declareEmergencyForOwnFlight: false }
+  { role: "Observer", staffLevel: 0, viewBoard: true },
+  { role: "ATCO", staffLevel: 1, viewBoard: true },
+  { role: "Admin", staffLevel: 3, viewBoard: true }
 ];
 
 RunwayIQ.STAFF_ACTION_LEVELS = [
@@ -62,35 +53,19 @@ RunwayIQ.getDemoUser = function getDemoUser(userId) {
       };
     }
   }
-  if (typeof userId === "string" && userId.indexOf(RunwayIQ.PILOT_PREFIX) === 0 &&
-      userId.length > RunwayIQ.PILOT_PREFIX.length) {
-    return {
-      userId: userId,
-      displayName: "Pilot " + userId.slice(RunwayIQ.PILOT_PREFIX.length),
-      role: "Pilot",
-      flightId: userId.slice(RunwayIQ.PILOT_PREFIX.length)
-    };
-  }
   return null;
 };
 
 RunwayIQ.normalizeDemoUsername = function normalizeDemoUsername(username) {
   var text = typeof username === "string" ? username.trim() : "";
-  var lower = text.toLowerCase();
-  if (lower.indexOf(RunwayIQ.PILOT_PREFIX) === 0) {
-    return RunwayIQ.PILOT_PREFIX + text.slice(RunwayIQ.PILOT_PREFIX.length).toUpperCase();
-  }
-  return lower;
+  return text.toLowerCase();
 };
 
 /*
- * Check a demo username and password. flightIds lists the flights that
- * currently have a pilot login. Returns { ok, user, message }.
+ * Check a demo username and password. Returns { ok, user, message }.
  */
-RunwayIQ.authenticateDemoUser = function authenticateDemoUser(username, password, flightIds) {
+RunwayIQ.authenticateDemoUser = function authenticateDemoUser(username, password) {
   var userId = RunwayIQ.normalizeDemoUsername(username);
-  var flightId;
-  var ids = flightIds || [];
   var i;
   if (userId === "" || typeof password !== "string" || password === "") {
     return { ok: false, user: null, message: "Enter a username and password." };
@@ -101,30 +76,17 @@ RunwayIQ.authenticateDemoUser = function authenticateDemoUser(username, password
       return { ok: true, user: RunwayIQ.getDemoUser(userId), message: "" };
     }
   }
-  if (i === RunwayIQ.DEMO_USERS.length && userId.indexOf(RunwayIQ.PILOT_PREFIX) === 0) {
-    flightId = userId.slice(RunwayIQ.PILOT_PREFIX.length);
-    if (ids.indexOf(flightId) < 0) {
-      return { ok: false, user: null, message: "No flight " + flightId + " on the board." };
-    }
-    if (password === RunwayIQ.PILOT_PASSWORD) {
-      return { ok: true, user: RunwayIQ.getDemoUser(userId), message: "" };
-    }
-  }
   return { ok: false, user: null, message: "Wrong username or password." };
 };
 
 /*
  * The roles offered on the sign-in screen, and the demo username and
- * password each one fills in. A pilot also needs a flight on the board.
+ * password each one fills in.
  */
-RunwayIQ.LOGIN_ROLES = ["Pilot", "ATCO", "Admin"];
+RunwayIQ.LOGIN_ROLES = ["ATCO", "Admin"];
 
-RunwayIQ.getDemoCredentials = function getDemoCredentials(role, flightId) {
+RunwayIQ.getDemoCredentials = function getDemoCredentials(role) {
   var i;
-  if (role === "Pilot") {
-    if (typeof flightId !== "string" || flightId === "") return null;
-    return { username: RunwayIQ.PILOT_PREFIX + flightId, password: RunwayIQ.PILOT_PASSWORD };
-  }
   for (i = 0; i < RunwayIQ.DEMO_USERS.length; i++) {
     if (RunwayIQ.DEMO_USERS[i].role === role && RunwayIQ.DEMO_USERS[i].flightId === null) {
       return { username: RunwayIQ.DEMO_USERS[i].userId, password: RunwayIQ.DEMO_USERS[i].password };
@@ -146,10 +108,7 @@ RunwayIQ.getRolePermissions = function getRolePermissions(role) {
   }
   permissions = {
     role: role,
-    viewBoard: matrix !== null && matrix.viewBoard,
-    viewOwnFlight: matrix !== null && matrix.viewOwnFlight,
-    requestOwnFlight: matrix !== null && matrix.requestOwnFlight,
-    declareEmergencyForOwnFlight: matrix !== null && matrix.declareEmergencyForOwnFlight
+    viewBoard: matrix !== null && matrix.viewBoard
   };
   for (i = 0; i < RunwayIQ.STAFF_ACTION_LEVELS.length; i++) {
     permissions[RunwayIQ.STAFF_ACTION_LEVELS[i].action] =
@@ -158,15 +117,7 @@ RunwayIQ.getRolePermissions = function getRolePermissions(role) {
   return permissions;
 };
 
-RunwayIQ.canRole = function canRole(role, action, targetFlightId, userId) {
+RunwayIQ.canRole = function canRole(role, action) {
   var permissions = RunwayIQ.getRolePermissions(role);
-  var allowed = permissions[action] === true;
-  var user;
-  if (!allowed) return false;
-  if (role === "Pilot" && (action === "viewOwnFlight" || action === "requestOwnFlight" || action === "declareEmergencyForOwnFlight")) {
-    user = RunwayIQ.getDemoUser(userId);
-    return user !== null && user.role === "Pilot" && targetFlightId !== null &&
-      targetFlightId !== undefined && targetFlightId === user.flightId;
-  }
-  return true;
+  return permissions[action] === true;
 };
