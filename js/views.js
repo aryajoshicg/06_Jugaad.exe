@@ -10,10 +10,11 @@ RunwayIQ.ACTIVE_VIEW = "view-board";
 RunwayIQ.LAST_BOARD_STATE = null;
 RunwayIQ.RADAR_SELECTED = null;
 RunwayIQ.QUEUE_SELECTED = null;
-RunwayIQ.VIEW_IDS = ["view-board", "view-queue", "view-alerts", "view-analytics", "view-emergency", "view-radar"];
+RunwayIQ.VIEW_IDS = ["view-board", "view-queue", "view-alerts", "view-analytics", "view-emergency", "view-radar", "view-devlogs"];
 
 RunwayIQ.canSeeView = function canSeeView(viewId, role) {
   if (viewId === "view-emergency") return RunwayIQ.canRole(role, "viewOperations");
+  if (viewId === "view-devlogs") return RunwayIQ.canRole(role, "audit");
   return RunwayIQ.canRole(role, "viewBoard");
 };
 
@@ -43,6 +44,7 @@ RunwayIQ.showView = function showView(viewId) {
 RunwayIQ.renderViewNav = function renderViewNav() {
   var role = RunwayIQ.getViewRole();
   RunwayIQ.setBoardSectionVisible("#view-button-emergency", RunwayIQ.canSeeView("view-emergency", role));
+  RunwayIQ.setBoardSectionVisible("#view-button-devlogs", RunwayIQ.canSeeView("view-devlogs", role));
   if (!RunwayIQ.canSeeView(RunwayIQ.ACTIVE_VIEW, role)) RunwayIQ.showView("view-board");
   else RunwayIQ.renderActiveView();
 };
@@ -73,6 +75,7 @@ RunwayIQ.renderActiveView = function renderActiveView() {
   else if (RunwayIQ.ACTIVE_VIEW === "view-analytics") RunwayIQ.renderAnalyticsView(state);
   else if (RunwayIQ.ACTIVE_VIEW === "view-emergency") RunwayIQ.renderEmergencyView(state);
   else if (RunwayIQ.ACTIVE_VIEW === "view-radar") RunwayIQ.renderRadarView(state);
+  else if (RunwayIQ.ACTIVE_VIEW === "view-devlogs") RunwayIQ.renderDevlogsView();
 };
 
 /* ---------- shared helpers ---------- */
@@ -629,6 +632,49 @@ RunwayIQ.renderRadarView = function renderRadarView(state) {
   RunwayIQ.restoreFlightFocus(ground, focusedGround);
 };
 
+/* ---------- Devlogs view ---------- */
+
+RunwayIQ.renderDevlogsView = function renderDevlogsView() {
+  var container = document.querySelector("#devlogs-list");
+  var entries = typeof RunwayIQ.getDevlogs === "function" ? RunwayIQ.getDevlogs() : [];
+  var card;
+  var header;
+  var title;
+  var meta;
+  var desc;
+  var i;
+  if (container === null) return;
+  container.textContent = "";
+  if (entries.length === 0) {
+    card = document.createElement("article");
+    card.className = "ops-card devlog-empty-card";
+    card.appendChild(RunwayIQ.makeBoardParagraph("devlog-empty-title", "No development updates have been added yet."));
+    card.appendChild(RunwayIQ.makeBoardParagraph("devlog-empty-note", "Future development logs will appear here with title, date, stage or category, optional status, and description."));
+    container.appendChild(card);
+    return;
+  }
+  for (i = 0; i < entries.length; i++) {
+    card = document.createElement("article");
+    card.className = "ops-card devlog-card";
+    header = document.createElement("header");
+    header.className = "devlog-card-header";
+    title = document.createElement("h3");
+    title.textContent = entries[i].title;
+    header.appendChild(title);
+    if (entries[i].status) {
+      header.appendChild(RunwayIQ.makeBoardLabel("status-chip status-neutral", entries[i].status));
+    }
+    card.appendChild(header);
+    meta = document.createElement("p");
+    meta.className = "devlog-meta";
+    meta.textContent = entries[i].date + (entries[i].category ? " · " + entries[i].category : "");
+    card.appendChild(meta);
+    desc = RunwayIQ.makeBoardParagraph("devlog-description", entries[i].description);
+    card.appendChild(desc);
+    container.appendChild(card);
+  }
+};
+
 /* ---------- event wiring ---------- */
 
 RunwayIQ.openWhyFromView = function openWhyFromView(flightId) {
@@ -636,16 +682,44 @@ RunwayIQ.openWhyFromView = function openWhyFromView(flightId) {
   if (!RunwayIQ.openWhyForFlight(flightId)) RunwayIQ.showOperationToast("Sign in as ATCO or Admin to see why a flight has its slot.", true);
 };
 
+RunwayIQ.setSidebarOpen = function setSidebarOpen(open) {
+  var nav = document.querySelector("#view-nav");
+  var toggle = document.querySelector("#sidebar-toggle");
+  var backdrop = document.querySelector("#sidebar-backdrop");
+  if (nav === null) return;
+  if (open) nav.classList.add("is-drawer-open");
+  else nav.classList.remove("is-drawer-open");
+  if (toggle !== null) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (backdrop !== null) RunwayIQ.setBoardSectionVisible("#sidebar-backdrop", open);
+};
+
 RunwayIQ.initializeViews = function initializeViews() {
   var nav = document.querySelector("#view-nav");
+  var sidebarToggle = document.querySelector("#sidebar-toggle");
+  var sidebarClose = document.querySelector("#sidebar-close");
+  var sidebarBackdrop = document.querySelector("#sidebar-backdrop");
   var queueFilters = document.querySelectorAll("#queue-filters input, #queue-filters select");
   var alertFilters = document.querySelectorAll("#alert-filters select");
   var i;
   if (nav === null) return;
+  if (sidebarToggle !== null) {
+    sidebarToggle.addEventListener("click", function () {
+      RunwayIQ.setSidebarOpen(!nav.classList.contains("is-drawer-open"));
+    });
+  }
+  if (sidebarClose !== null) {
+    sidebarClose.addEventListener("click", function () { RunwayIQ.setSidebarOpen(false); });
+  }
+  if (sidebarBackdrop !== null) {
+    sidebarBackdrop.addEventListener("click", function () { RunwayIQ.setSidebarOpen(false); });
+  }
   nav.addEventListener("click", function (event) {
     var target = event.target;
     var viewId = target.getAttribute("data-view") || target.parentNode.getAttribute("data-view");
-    if (viewId) RunwayIQ.showView(viewId);
+    if (viewId) {
+      RunwayIQ.showView(viewId);
+      RunwayIQ.setSidebarOpen(false);
+    }
   });
   for (i = 0; i < queueFilters.length; i++) {
     queueFilters[i].addEventListener("input", RunwayIQ.renderActiveView);

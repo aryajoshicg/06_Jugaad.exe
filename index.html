@@ -22,10 +22,6 @@
         <fieldset class="login-roles">
           <legend>I am signing in as</legend>
           <div class="login-role-grid">
-            <button type="button" class="login-role login-role-pilot" data-role="Pilot" aria-pressed="false">
-              <span class="login-role-name">Pilot</span>
-              <span class="login-role-note">Your own flight and slot</span>
-            </button>
             <button type="button" class="login-role login-role-atco" data-role="ATCO" aria-pressed="false">
               <span class="login-role-name">ATCO</span>
               <span class="login-role-note">Queue and flight actions</span>
@@ -36,12 +32,6 @@
             </button>
           </div>
         </fieldset>
-        <div class="form-field is-hidden" id="login-flight-field">
-          <label for="login-flight">Which flight are you on?</label>
-          <select id="login-flight" name="flight" aria-describedby="login-error">
-            <option value="" selected disabled>Select your flight</option>
-          </select>
-        </div>
         <div class="form-field">
           <label for="login-username">Username</label>
           <input id="login-username" name="username" type="text" autocomplete="username" required aria-describedby="login-error">
@@ -53,13 +43,14 @@
         <button class="form-submit primary-button login-submit" type="submit">Sign in</button>
         <p class="field-error" id="login-error" aria-live="polite"></p>
       </form>
-      <p class="login-hint">Picking a role fills in its demo username and password. These passwords are public. <a href="login.html">About demo sign-in</a></p>
+      <p class="login-hint">Picking a role fills in its demo username and password. These passwords are public.</p>
     </section>
   </div>
 
   <header class="site-header board-header">
+    <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="view-nav" aria-expanded="false" aria-label="Open navigation menu">☰ Menu</button>
     <div class="brand">
-      <p class="brand-name">RunwayIQ</p>
+      <img class="brand-logo" src="assets/runwayiq-logo.png" alt="RunwayIQ">
       <span class="demo-tag">Simulation</span>
     </div>
     <nav class="site-nav" aria-label="Main navigation">
@@ -75,56 +66,6 @@
   </header>
 
   <main class="page-main board-main">
-    <section class="pilot-summary role-panel is-hidden" id="pilot-summary" aria-labelledby="pilot-title">
-      <header class="role-panel-heading">
-        <div>
-          <p class="section-index">Your flight</p>
-          <h1 class="flight-code" id="pilot-title"><span id="pilot-flight">—</span></h1>
-        </div>
-        <span class="role-chip" id="pilot-status" aria-live="polite">—</span>
-      </header>
-      <dl class="pilot-flight-details">
-        <div>
-          <dt>Slot</dt>
-          <dd class="pilot-value flight-code" id="pilot-slot">—</dd>
-          <dd class="pilot-detail" id="pilot-operation"></dd>
-        </div>
-        <div>
-          <dt>Time to slot</dt>
-          <dd class="pilot-value flight-code" id="pilot-countdown">—</dd>
-        </div>
-        <div>
-          <dt>Fuel now</dt>
-          <dd class="pilot-value flight-code" id="pilot-fuel-now">—</dd>
-          <dd class="pilot-detail" id="pilot-fuel-status"></dd>
-        </div>
-        <div>
-          <dt>Fuel at slot</dt>
-          <dd class="pilot-value flight-code" id="pilot-fuel-slot">—</dd>
-          <dd class="pilot-detail" id="pilot-fuel-slot-status"></dd>
-          <dd class="pilot-detail" id="pilot-reserve"></dd>
-        </div>
-      </dl>
-      <section class="pilot-emergency-panel is-hidden" id="pilot-emergency-panel" aria-labelledby="pilot-emergency-title">
-        <h3 id="pilot-emergency-title">Declare an emergency</h3>
-        <form id="pilot-emergency-form" class="pilot-emergency-form">
-          <div class="pilot-emergency-field">
-            <label for="pilot-emergency-type">Emergency type</label>
-            <select id="pilot-emergency-type" name="emergencyType" required>
-              <option value="MAYDAY">MAYDAY</option>
-              <option value="MEDICAL">MEDICAL</option>
-            </select>
-          </div>
-          <div class="pilot-emergency-field">
-            <label for="pilot-emergency-reason">Reason</label>
-            <textarea id="pilot-emergency-reason" name="reason" rows="2" required></textarea>
-          </div>
-          <button class="form-submit primary-button" type="submit">Send declaration</button>
-          <p id="pilot-emergency-message" class="form-message" aria-live="polite"></p>
-        </form>
-      </section>
-    </section>
-
     <div class="visually-hidden" id="ops-announcement" aria-live="polite"></div>
     <div class="ops-toast is-hidden" id="ops-toast">
       <span id="ops-toast-message" aria-hidden="true"></span>
@@ -180,14 +121,18 @@
       </section>
 
       <div class="view-shell">
+        <div class="sidebar-backdrop is-hidden" id="sidebar-backdrop" aria-hidden="true"></div>
         <nav class="view-nav" id="view-nav" aria-label="Board views">
-          <p class="view-nav-label">Views</p>
+          <div class="view-nav-header">
+            <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close navigation menu">×</button>
+          </div>
           <button type="button" class="view-button is-active" id="view-button-board" data-view="view-board" aria-pressed="true">Flow Board</button>
           <button type="button" class="view-button" id="view-button-queue" data-view="view-queue" aria-pressed="false">Queue <span class="view-count" id="view-count-queue"></span></button>
           <button type="button" class="view-button" id="view-button-alerts" data-view="view-alerts" aria-pressed="false">Alerts <span class="view-count" id="view-count-alerts"></span></button>
           <button type="button" class="view-button" id="view-button-analytics" data-view="view-analytics" aria-pressed="false">Analytics</button>
           <button type="button" class="view-button is-hidden" id="view-button-emergency" data-view="view-emergency" aria-pressed="false">Emergency watch <span class="view-count view-count-danger" id="view-count-emergency"></span></button>
           <button type="button" class="view-button" id="view-button-radar" data-view="view-radar" aria-pressed="false">Radar</button>
+          <button type="button" class="view-button is-hidden" id="view-button-devlogs" data-view="view-devlogs" aria-pressed="false">Devlogs</button>
         </nav>
         <div class="view-stack">
           <div class="app-view" id="view-board">
@@ -674,6 +619,14 @@
                 </section>
               </div>
             </div>
+          </section>
+
+          <section class="app-view is-hidden" id="view-devlogs" aria-labelledby="devlogs-view-title">
+            <header class="view-heading">
+              <h2 id="devlogs-view-title">Devlogs</h2>
+              <p>Development updates and milestone notes for this application.</p>
+            </header>
+            <div id="devlogs-list" class="devlogs-list" aria-live="polite"></div>
           </section>
 
         </div>

@@ -20,17 +20,12 @@ test("fixed demo accounts accept only their own password", function () {
   assertEqual(RunwayIQ.authenticateDemoUser("nobody", "nobody", []).ok, false, "unknown user fails");
 });
 
-test("pilot logins exist only for flights on the board", function () {
-  var result = RunwayIQ.authenticateDemoUser("pilot.ai512", "pilot", ["AI512"]);
-  assertEqual(result.ok, true, "pilot of a board flight signs in");
-  assertEqual(result.user.flightId, "AI512", "flight ID is upper-cased");
-  assertEqual(result.user.role, "Pilot", "role is Pilot");
-  assertEqual(RunwayIQ.authenticateDemoUser("pilot.ZZ999", "pilot", ["AI512"]).message,
-    "No flight ZZ999 on the board.", "unknown flight is rejected");
-  assertEqual(RunwayIQ.authenticateDemoUser("pilot.AI512", "admin", ["AI512"]).ok, false, "wrong pilot password fails");
-  assertEqual(RunwayIQ.authenticateDemoUser("pilot.6E442", "pilot", []).ok, true, "built-in 6E442 pilot always works");
-  assertEqual(RunwayIQ.canRole("Pilot", "viewOwnFlight", "AI512", "pilot.AI512"), true, "pilot sees own flight");
-  assertEqual(RunwayIQ.canRole("Pilot", "viewOwnFlight", "6E442", "pilot.AI512"), false, "pilot cannot see another flight");
+test("pilot role and pilot logins are removed", function () {
+  assertEqual(RunwayIQ.authenticateDemoUser("pilot.ai512", "pilot").ok, false, "dynamic pilot login is rejected");
+  assertEqual(RunwayIQ.authenticateDemoUser("pilot.6E442", "pilot").ok, false, "built-in 6E442 pilot login is rejected");
+  assertEqual(RunwayIQ.getDemoUser("pilot.6E442"), null, "getDemoUser returns null for pilot");
+  assertEqual(RunwayIQ.getDemoCredentials("Pilot"), null, "no demo credentials for Pilot");
+  assertEqual(RunwayIQ.canRole("Pilot", "viewBoard"), false, "Pilot role has no permissions");
 });
 
 test("named random traffic is repeatable and avoids used IDs", function () {
@@ -60,17 +55,14 @@ test("rush hour generator is unchanged by named traffic", function () {
   assertEqual(rush[9].id, "T10", "rush hour count unchanged");
 });
 
-test("sign-in screen offers Pilot, ATCO and Admin and fills their logins", function () {
+test("sign-in screen offers ATCO and Admin and fills their logins", function () {
   var admin = RunwayIQ.getDemoCredentials("Admin");
   var atco = RunwayIQ.getDemoCredentials("ATCO");
-  var pilot = RunwayIQ.getDemoCredentials("Pilot", "6E442");
-  assertEqual(RunwayIQ.LOGIN_ROLES.join(","), "Pilot,ATCO,Admin", "three sign-in roles");
+  assertEqual(RunwayIQ.LOGIN_ROLES.join(","), "ATCO,Admin", "two sign-in roles");
   assertEqual(admin.username + "/" + admin.password, "admin/admin", "Admin fills admin/admin");
   assertEqual(atco.username + "/" + atco.password, "atco/atco", "ATCO fills atco/atco");
-  assertEqual(pilot.username + "/" + pilot.password, "pilot.6E442/pilot", "pilot fills from the chosen flight");
-  assertEqual(RunwayIQ.getDemoCredentials("Pilot", ""), null, "pilot needs a flight first");
-  assert(RunwayIQ.authenticateDemoUser(pilot.username, pilot.password, ["6E442"]).ok, "filled pilot login signs in");
-  assert(RunwayIQ.authenticateDemoUser(admin.username, admin.password, []).ok, "filled admin login signs in");
+  assert(RunwayIQ.authenticateDemoUser(atco.username, atco.password).ok, "filled atco login signs in");
+  assert(RunwayIQ.authenticateDemoUser(admin.username, admin.password).ok, "filled admin login signs in");
 });
 
 test("random data for Add flight is valid and uses a new ID", function () {

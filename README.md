@@ -16,7 +16,7 @@ RunwayIQ is a runway sequencing simulator. It orders arrivals and departures on 
 - **Explains every slot.** Click any flight to see *Why this slot?*: its priority tier, a score breakdown, and a sentence comparing it with its neighbour.
 - **Warns before fuel becomes critical.** It shows current and projected fuel and raises alerts in stages: **WATCH → MIN FUEL → MAYDAY FUEL**.
 - **Runs live.** Press Start and watch flights join, move up, land and take off in simulated time.
-- **Shows each role what it needs.** Pilots see only their own flight, controllers act on the queue, and admins control the whole simulation.
+- **Shows each role what it needs.** Controllers act on the queue, and admins control the whole simulation.
 
 ## Try it
 
@@ -24,9 +24,8 @@ Open the [live demo](https://runwayiq-xi.vercel.app/index.html#role-picker) and 
 
 | Role | Login | What you can do |
 |---|---|---|
-| **Pilot** | `pilot.<FLIGHT>` / `pilot` (e.g. `pilot.6E442`) | See your own slot and fuel status, declare MAYDAY or MEDICAL |
 | **ATCO** | `atco` / `atco` | Add flights, declare emergencies, request go-arounds, acknowledge alerts, read *Why this slot?* |
-| **Admin** | `admin` / `admin` | Everything ATCO can do, plus run the clock, close the runway, switch direction (`09` ↔ `27`), override the sequence, divert flights and export a session report |
+| **Admin** | `admin` / `admin` | Everything ATCO can do, plus run the clock, close the runway, switch direction (`09` ↔ `27`), override the sequence, divert flights, view Devlogs and export a session report |
 
 There is also an `observer` / `observer` account that can view the board without acting on it.
 
@@ -79,7 +78,6 @@ A manual browser checklist is in [`tests/ui-checklist.md`](tests/ui-checklist.md
 ```
 runwayiq/
 ├── index.html            Sign-in screen and the Flow Board
-├── login.html            About the demo sign-in
 ├── css/                  styles, features, insights and views stylesheets
 ├── engine/               Scheduling engine (plain JavaScript)
 │   ├── scheduler.js      Builds the runway sequence

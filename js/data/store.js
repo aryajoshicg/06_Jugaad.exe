@@ -45,3 +45,20 @@ RunwayIQ.getDemoAuditLog = function getDemoAuditLog() {
   }
   return copy;
 };
+
+RunwayIQ.DEVLOGS = [];
+
+RunwayIQ.getDevlogs = function getDevlogs() {
+  var copy = [];
+  var i;
+  for (i = 0; i < RunwayIQ.DEVLOGS.length; i++) {
+    copy.push({
+      title: RunwayIQ.DEVLOGS[i].title,
+      date: RunwayIQ.DEVLOGS[i].date,
+      category: RunwayIQ.DEVLOGS[i].category,
+      description: RunwayIQ.DEVLOGS[i].description,
+      status: RunwayIQ.DEVLOGS[i].status || ""
+    });
+  }
+  return copy;
+};

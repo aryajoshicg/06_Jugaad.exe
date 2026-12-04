@@ -657,9 +657,6 @@ RunwayIQ.finishOperation = function finishOperation(session, result, inlineFeedb
     diversions.length = 0;
     RunwayIQ.renderCurrentBoard();
     if (RunwayIQ.canRole(session.role, "audit")) RunwayIQ.renderAuditPanel();
-    if (RunwayIQ.canRole(session.role, "viewOwnFlight", session.flightId, session.userId)) {
-      RunwayIQ.renderPilotSummary(session);
-    }
   }
   if (inlineFeedback) {
     inlineFeedback.textContent = message;
@@ -1297,8 +1294,6 @@ RunwayIQ.renderOperationsPanels = function renderOperationsPanels(board) {
     RunwayIQ.selectOperationPanel(document.querySelector("#ops-tab-add"));
   }
   RunwayIQ.setBoardSectionVisible("#clock-controls", canAdvance);
-  RunwayIQ.setBoardSectionVisible("#pilot-emergency-panel", session &&
-    RunwayIQ.canRole(role, "declareEmergencyForOwnFlight", session.flightId, session.userId));
   for (i = 0; i < alerts.length; i++) {
     if (!alerts[i].acknowledged) visibleCount += 1;
   }
@@ -1357,7 +1352,7 @@ RunwayIQ.loadOperationScenario = function loadOperationScenario(scenario) {
 
 /*
  * Baseline flights plus count random flights from seed, restarted at 14:00 SIM
- * like the other scenarios. Each new flight gets a pilot.<ID> login.
+ * like the other scenarios.
  */
 RunwayIQ.loadRandomTraffic = function loadRandomTraffic(count, seed) {
   var baseline = RunwayIQ.BASELINE;
@@ -1365,12 +1360,10 @@ RunwayIQ.loadRandomTraffic = function loadRandomTraffic(count, seed) {
   var clock = RunwayIQ.OP_STATE;
   var usedIds = [];
   var generated;
-  var logins = [];
   var i;
   for (i = 0; i < flights.length; i++) usedIds.push(flights[i].id);
   for (i = 0; i < baseline.existingSlots.length; i++) usedIds.push(baseline.existingSlots[i].flightId);
   generated = RunwayIQ.generateNamedTraffic({ seed: seed, count: count, startSec: baseline.simTimeSec, usedIds: usedIds });
-  for (i = 0; i < generated.length; i++) logins.push(RunwayIQ.PILOT_PREFIX + generated[i].id);
   RunwayIQ.initializeOperations(flights.concat(generated), baseline.simTimeSec, baseline.existingSlots);
   RunwayIQ.OP_STATE.speed = clock.speed;
   RunwayIQ.BOARD_SIM_TIME = baseline.simTimeSec;
@@ -1382,8 +1375,7 @@ RunwayIQ.loadRandomTraffic = function loadRandomTraffic(count, seed) {
     action: "random traffic",
     targetId: "seed " + seed,
     reason: count + " flights",
-    message: "Random traffic loaded at 14:00 SIM: " + count + " extra flights, seed " + seed +
-      ". New pilot logins (password pilot): " + logins.join(", ") + "."
+    message: "Random traffic loaded at 14:00 SIM: " + count + " extra flights, seed " + seed + "."
   };
 };
 
@@ -1398,7 +1390,6 @@ RunwayIQ.addRandomTraffic = function addRandomTraffic(count, seed) {
   var now = RunwayIQ.BOARD_SIM_TIME;
   var generated;
   var ids = [];
-  var logins = [];
   var diverted = [];
   var message;
   var i;
@@ -1414,15 +1405,13 @@ RunwayIQ.addRandomTraffic = function addRandomTraffic(count, seed) {
     state.flights.push(generated[i]);
     state.usedFlightIds.push(generated[i].id);
     ids.push(generated[i].id);
-    logins.push(RunwayIQ.PILOT_PREFIX + generated[i].id);
   }
   RunwayIQ.replanOperations(now);
   for (i = 0; i < ids.length; i++) {
     if (RunwayIQ.findOperationFlight(ids[i]) === null) diverted.push(ids[i]);
   }
   message = "Added " + count + (count === 1 ? " random flight" : " random flights") + " at " +
-    RunwayIQ.secondsToClock(now) + " SIM (seed " + seed + "): " + ids.join(", ") +
-    ". Pilot logins (password pilot): " + logins.join(", ") + ".";
+    RunwayIQ.secondsToClock(now) + " SIM (seed " + seed + "): " + ids.join(", ") + ".";
   if (diverted.length > 0) message += " Diverted by the scheduler: " + diverted.join(", ") + ".";
   return {
     ok: true,
@@ -1437,7 +1426,6 @@ RunwayIQ.addRandomTraffic = function addRandomTraffic(count, seed) {
 RunwayIQ.initializeStage4Controls = function initializeStage4Controls() {
   var addForm = document.querySelector("#add-plane-form");
   var actionForm = document.querySelector("#flight-action-form");
-  var pilotForm = document.querySelector("#pilot-emergency-form");
   var flightIdField = document.querySelector("#add-plane-id");
   var operationField = document.querySelector("#add-plane-op");
   var sizeField = document.querySelector("#add-plane-size");
@@ -1447,11 +1435,8 @@ RunwayIQ.initializeStage4Controls = function initializeStage4Controls() {
   var actionTypeField = document.querySelector("#flight-action-type");
   var actionFlightField = document.querySelector("#flight-action-id");
   var actionReasonField = document.querySelector("#flight-action-reason");
-  var pilotTypeField = document.querySelector("#pilot-emergency-type");
-  var pilotReasonField = document.querySelector("#pilot-emergency-reason");
   var speedButtons = document.querySelectorAll("#clock-controls [data-step-seconds]");
   var tabButtons = document.querySelectorAll("#ops-tabs .ops-tab-button");
-  var pilotFeedback = document.querySelector("#pilot-emergency-message");
   var validatedFields = [flightIdField, fuelField, alternateField, passengersField];
   var plannedClosureForm = document.querySelector("#planned-closure-form");
   var closureOffsetField = document.querySelector("#closure-start-offset");
@@ -1680,23 +1665,6 @@ RunwayIQ.initializeStage4Controls = function initializeStage4Controls() {
   if (exportBtn) {
     exportBtn.addEventListener("click", RunwayIQ.downloadSessionReport);
   }
-
-  pilotForm.addEventListener("submit", function (event) {
-    var session = RunwayIQ.getDemoSession();
-    var result;
-    event.preventDefault();
-    if (!session || !RunwayIQ.canRole(session.role, "declareEmergencyForOwnFlight", session.flightId, session.userId)) {
-      RunwayIQ.showOperationToast("Only a pilot can declare an emergency for their assigned flight.", true);
-      return;
-    }
-    try {
-      result = RunwayIQ.declareOperationEmergency(session.flightId,
-        pilotTypeField.value, pilotReasonField.value.trim(), RunwayIQ.BOARD_SIM_TIME);
-    } catch (error) {
-      result = { ok: false, message: "Could not submit the declaration: " + (error.message || error) };
-    }
-    if (RunwayIQ.finishOperation(session, result, pilotFeedback)) pilotReasonField.value = "";
-  });
 
   document.querySelector("#why-flight").addEventListener("change", RunwayIQ.renderWhyThisSlot);
   function bindSpeedButton(button) {
