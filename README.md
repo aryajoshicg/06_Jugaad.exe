@@ -48,8 +48,8 @@
 | Primary scenario | Simulated single-runway operations |
 | Deployment | Vercel |
 | Live application | https://06jugaadexe.vercel.app/ |
-| Repository | **[Add public GitHub repository URL]** |
-| Team name | **[Add team name]** |
+| Repository | **https://github.com/aryajoshicg/06_Jugaad.exe** |
+| Team name | **Jugaad.exe** |
 | Project status | Hackathon MVP |
 
 ---
@@ -504,8 +504,6 @@ High-level intended responsibilities (confirm the actual contents of each folder
 | `index.html` | Main application entry point |
 | `README.md` | Project overview, MVP scope, PRD, setup, and demo guidance |
 
-The unused `login.html` file should not be listed as an application entry point if it has been safely removed. Update this tree if the repository structure changes.
-
 ---
 
 # Getting started
@@ -555,19 +553,6 @@ If the repository includes a package manifest or a project-specific development 
 4. Follow the corresponding user flow described above.
 5. For the main demonstration, show the upcoming five aircraft, open the full queue, explain a scheduling recommendation, advance the simulation, and show how a completed movement affects the active queue and history.
 6. Demonstrate the relevant manager analytics, emergency alerts, and Devlogs section if those features are enabled in the deployed build.
-
-### Demo credentials
-
-Add only the current, verified, non-sensitive demo credentials here if the deployed application requires them. Do not commit personal passwords, API keys, production credentials, or secrets.
-
-| Role | Demo username | Demo password |
-|---|---|---|
-| ATC | **[Add verified demo username]** | **[Share through an appropriate demo channel; do not commit a real password]** |
-| Operations Manager | **[Add verified demo username]** | **[Share through an appropriate demo channel; do not commit a real password]** |
-| Emergency Operations | **[Add verified demo username]** | **[Share through an appropriate demo channel; do not commit a real password]** |
-| Administrator | **[Add only if enabled]** | **[Share through an appropriate demo channel; do not commit a real password]** |
-
----
 
 # Testing and verification
 
@@ -627,13 +612,11 @@ Complete this section before submission.
 
 | Team detail | Information |
 |---|---|
-| Team name | **[Add team name]** |
-| Member 1 | **[Full name]** |
-| Member 2 | **[Full name]** |
-| Member 3 | **[Full name]** |
-| Member 4 | **[Full name]** |
-| Contact | **[Add team contact details]** |
-| GitHub repository | **[Add repository URL]** |
+| Team name | **Jugaad.exe** |
+| Member 1 | **Arya Joshi** |
+| Member 2 | **Pal Dedania** |
+| Member 3 | **Lakshay Mangwani** |
+| Member 4 | **Shirish Sinha** |
 | Deployed application | https://06jugaadexe.vercel.app/ |
 
 ---
